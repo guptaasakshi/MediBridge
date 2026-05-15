@@ -1,312 +1,435 @@
-// src/pages/PatientDashboard.jsx
+// ===============================
+// UPDATED PatientDashboard.jsx
+// ===============================
+
 import { useEffect, useState } from 'react'
 import DashboardLayout from '../components/layout/DashboardLayout'
 import { useAuth } from '../context/AuthContext'
-import { MetricCard, StatusBadge, AlertBanner, SectionHeader, EmptyState } from '../components/common/UIElements'
+import {
+    MetricCard,
+    StatusBadge,
+    AlertBanner,
+    SectionHeader
+} from '../components/common/UIElements'
+
+import { Link, useNavigate } from 'react-router-dom'
 import API from '../services/api'
 
 export default function PatientDashboard() {
+
     const { user } = useAuth()
+    const navigate = useNavigate()
 
     const [appointments, setAppointments] = useState([])
     const [reports, setReports] = useState([])
-    const [prescriptions, setPrescriptions] = useState([])
-    const [triage, setTriage] = useState(null)
+    // ✅ ADD HERE
+    const formatDate = (date) => {
+        if (!date) return ''
 
-    const [loading, setLoading] = useState(true)
-    const [error, setError] = useState('')
+        return new Date(date).toLocaleDateString('en-IN', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+        })
+    }
 
-    useEffect(() => {
-        const fetchAll = async () => {
-            try {
-                setLoading(true)
-                setError('')
+    const formatTime = (time) => {
+        if (!time) return ''
 
-                // Parallel me sab fetch karo
-                const [apptRes, reportRes, presRes, triageRes] = await Promise.all([
-                    API.get('/appointments/my'),
-                    API.get('/reports/my'),
-                    API.get('/prescriptions/my'),
-                    API.get('/ai/triage/latest'),
-                ])
+        return time.slice(0, 5)
+    }
+    // =========================
+    // FETCH REAL DATA
+    // =========================
+    const fetchDashboard = async () => {
 
-                setAppointments(apptRes.data?.appointments || [])
-                setReports(reportRes.data?.reports || [])
-                setPrescriptions(presRes.data?.prescriptions || [])
-                setTriage(triageRes.data?.triage || null)
-            } catch (err) {
-                const msg = err.response?.data?.message || 'Failed to load dashboard data.'
-                setError(msg)
-            } finally {
-                setLoading(false)
-            }
+        try {
+
+            const [
+                appointmentRes,
+                reportRes
+            ] = await Promise.all([
+                API.get('/appointments/my'),
+                API.get('/reports/my')
+            ])
+
+            setAppointments(
+                appointmentRes.data.appointments || []
+            )
+
+            setReports(
+                reportRes.data.reports || []
+            )
+
+        } catch (err) {
+            console.log(err)
         }
+    }
 
-        fetchAll()
+    // =========================
+    // AUTO REFRESH
+    // =========================
+    useEffect(() => {
+
+        fetchDashboard()
+
+        const interval = setInterval(() => {
+            fetchDashboard()
+        }, 5000)
+
+        return () => clearInterval(interval)
+
     }, [])
 
-    const upcomingAppointments = appointments.filter(a => a.status === 'scheduled' || a.status === 'Scheduled')
-    const pendingReports = reports.filter(r => r.status?.toLowerCase() === 'pending')
-
-    const upcomingCount = upcomingAppointments.length
-    const nextAppt = upcomingAppointments[0]
-
     return (
+
         <DashboardLayout>
-            {/* Welcome */}
-            <div className="mb-7">
+
+            {/* WELCOME */}
+            <div className="mb-6">
+
                 <h1 className="text-2xl font-bold text-slate-800">
-                    Good morning, {user?.name?.split(' ')[0] || user?.email} 👋
+                    Good morning, {user?.name?.split(' ')[0]} 👋
                 </h1>
+
                 <p className="text-slate-500 text-sm mt-1">
-                    Here&apos;s your health overview for today.
+                    Here's your health overview for today.
                 </p>
+
             </div>
 
-            {/* Global error */}
-            {error && (
-                <div className="mb-4">
-                    <AlertBanner
-                        type="red"
-                        icon="⚠️"
-                        title="Something went wrong"
-                        desc={error}
-                    />
-                </div>
-            )}
+            {/* ALERT */}
+            <div className="mb-6">
 
-            {/* Alert – simple rule: agar koi upcoming appointment very soon hai to reminder */}
-            {!error && upcomingCount > 0 && (
-                <div className="mb-6">
-                    <AlertBanner
-                        type="yellow"
-                        icon="⚠️"
-                        title="Follow-up Reminder"
-                        desc={
-                            nextAppt
-                                ? `Your appointment with ${nextAppt.doctor_name || 'your doctor'} is on ${nextAppt.appointment_date} at ${nextAppt.appointment_time?.slice(0, 5)}.`
-                                : 'You have upcoming appointments scheduled.'
-                        }
-                    />
-                </div>
-            )}
+                <AlertBanner
+                    type="yellow"
+                    icon="⚠️"
+                    title="Stay Healthy"
+                    desc="Track appointments, reports and AI analysis."
+                />
 
-            {/* Metric cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            </div>
+
+            {/* AI CTA */}
+            <div className="mb-7">
+
+                <div
+                    onClick={() => navigate('/patient/ai-analyzer')}
+                    className="group relative overflow-hidden bg-gradient-to-r from-teal-600 via-teal-500 to-emerald-500 rounded-2xl p-5 cursor-pointer hover:shadow-xl transition-all"
+                >
+
+                    <div className="relative flex items-center justify-between">
+
+                        <div className="flex items-center gap-4">
+
+                            <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center text-2xl">
+                                🧠
+                            </div>
+
+                            <div>
+
+                                <p className="text-white font-bold text-base">
+                                    AI Symptom Analyzer
+                                </p>
+
+                                <p className="text-teal-100 text-sm mt-0.5">
+                                    Describe symptoms → Get AI insights
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            {/* METRICS */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-7">
+
                 <MetricCard
-                    title="Upcoming Appointments"
-                    value={upcomingCount.toString()}
+                    title="Appointments"
+                    value={appointments.length.toString()}
                     icon="📅"
                     accent="blue"
-                    sub={
-                        nextAppt
-                            ? `Next: ${nextAppt.appointment_date}, ${nextAppt.appointment_time?.slice(0, 5)}`
-                            : 'No upcoming appointments'
-                    }
                 />
+
                 <MetricCard
-                    title="Pending Reports"
-                    value={pendingReports.length.toString()}
+                    title="Reports"
+                    value={reports.length.toString()}
                     icon="📋"
                     accent="yellow"
-                    sub={pendingReports[0] ? pendingReports[0].name : 'All reports reviewed'}
                 />
+
                 <MetricCard
-                    title="Prescriptions"
-                    value={prescriptions.length.toString()}
-                    icon="💊"
+                    title="Confirmed"
+                    value={
+                        appointments.filter(
+                            a => a.status === 'confirmed'
+                        ).length.toString()
+                    }
+                    icon="✅"
                     accent="green"
-                    sub={prescriptions.length ? 'Active medications' : 'No active prescriptions'}
                 />
+
                 <MetricCard
-                    title="AI Risk Level"
-                    value={triage?.risk_level || '—'}
-                    icon="🤖"
-                    accent={triage?.risk_level === 'High' ? 'red' : 'green'}
-                    sub={triage?.summary || 'Based on recent symptoms'}
+                    title="Pending"
+                    value={
+                        appointments.filter(
+                            a => a.status === 'scheduled'
+                        ).length.toString()
+                    }
+                    icon="⏳"
+                    accent="yellow"
                 />
+
             </div>
 
-            {loading ? (
-                <p className="text-sm text-slate-500">Loading dashboard...</p>
-            ) : (
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    {/* Left column */}
-                    <div className="lg:col-span-2 space-y-6">
-                        {/* Upcoming Appointments */}
-                        <div className="section-card">
-                            <div className="px-5 py-4 border-b border-slate-100">
-                                <SectionHeader
-                                    title="Upcoming Appointments"
-                                    action={
-                                        <button className="text-xs text-blue-600 font-semibold hover:underline">
-                                            Book New +
-                                        </button>
-                                    }
-                                />
-                            </div>
-                            {upcomingAppointments.length === 0 ? (
-                                <EmptyState
-                                    title="No upcoming appointments"
-                                    message="Book a consultation with a doctor to see it here."
-                                    actionLabel="Find doctors"
-                                />
-                            ) : (
-                                <div className="divide-y divide-slate-50">
-                                    {upcomingAppointments.map((a, i) => (
-                                        <div key={a.id || i} className="px-5 py-3.5 flex items-center justify-between">
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center text-lg">
-                                                    🩺
-                                                </div>
-                                                <div>
-                                                    <p className="text-sm font-semibold text-slate-800">
-                                                        {a.doctor_name || 'Doctor'}
-                                                    </p>
-                                                    <p className="text-xs text-slate-400">
-                                                        {(a.specialization || a.department) || 'General'} · {a.appointment_date},{' '}
-                                                        {a.appointment_time?.slice(0, 5)}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <StatusBadge status={a.status} />
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
-                        {/* Recent Reports */}
-                        <div className="section-card">
-                            <div className="px-5 py-4 border-b border-slate-100">
-                                <SectionHeader
-                                    title="Recent Reports"
-                                    action={
-                                        <button className="text-xs text-blue-600 font-semibold hover:underline">
-                                            Upload +
-                                        </button>
-                                    }
-                                />
-                            </div>
-                            {reports.length === 0 ? (
-                                <EmptyState
-                                    title="No reports yet"
-                                    message="Upload your lab or scan reports to keep them handy."
-                                    actionLabel="Upload report"
-                                />
-                            ) : (
-                                <div className="divide-y divide-slate-50">
-                                    {reports.map((r, i) => (
-                                        <div key={r.id || i} className="px-5 py-3.5 flex items-center justify-between">
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-lg">
-                                                    📄
-                                                </div>
-                                                <div>
-                                                    <p className="text-sm font-semibold text-slate-800">
-                                                        {r.name || r.report_name}
-                                                    </p>
-                                                    <p className="text-xs text-slate-400">
-                                                        Uploaded: {r.date || r.uploaded_at?.slice(0, 10)}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <StatusBadge status={r.status} />
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    </div>
+                {/* LEFT */}
+                <div className="lg:col-span-2 space-y-6">
 
-                    {/* Right column */}
-                    <div className="space-y-5">
-                        {/* AI Triage */}
-                        <div className="section-card p-5">
-                            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">
-                                🤖 AI Triage Result
-                            </p>
-                            {triage ? (
-                                <>
-                                    <div className="bg-blue-50 rounded-xl p-4">
-                                        <p className="text-sm font-semibold text-blue-800">
-                                            Suggested Department
-                                        </p>
-                                        <p className="text-xl font-bold text-blue-700 mt-1">
-                                            {triage.suggested_department || 'General Medicine'}
-                                        </p>
-                                        <p className="text-xs text-blue-500 mt-2">
-                                            Based on: {triage.based_on || 'recent symptoms'}
-                                        </p>
-                                        <div className="mt-3 flex items-center gap-2">
-                                            <span className="badge badge-blue">Suggestion only</span>
-                                        </div>
-                                    </div>
-                                    <p className="text-xs text-slate-400 mt-3 leading-relaxed">
-                                        This is an AI-generated suggestion and does not replace a professional medical diagnosis.
-                                    </p>
-                                </>
-                            ) : (
-                                <p className="text-xs text-slate-500">
-                                    No AI triage result yet. Submit your symptoms to get a suggestion.
-                                </p>
-                            )}
-                        </div>
+                    {/* APPOINTMENTS */}
+                    <div className="section-card">
 
-                        {/* Prescription Summary */}
-                        <div className="section-card p-5">
-                            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">
-                                💊 Prescriptions
-                            </p>
-                            {prescriptions.length === 0 ? (
-                                <p className="text-xs text-slate-500">
-                                    No active prescriptions. Your medications will appear here.
-                                </p>
-                            ) : (
-                                <ul className="space-y-2.5">
-                                    {prescriptions.map((p, i) => (
-                                        <li key={p.id || i} className="flex items-center gap-3">
-                                            <span className="w-7 h-7 bg-emerald-100 rounded-lg flex items-center justify-center text-sm">
-                                                💊
-                                            </span>
-                                            <div>
-                                                <p className="text-sm font-medium text-slate-800">
-                                                    {p.medicine_name || p.med}
-                                                </p>
-                                                <p className="text-xs text-slate-400">
-                                                    {p.frequency || p.freq}
-                                                </p>
-                                            </div>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                        </div>
+                        <div className="px-5 py-4 border-b border-slate-100">
 
-                        {/* Quick Actions – future me navigation attach kar sakti ho */}
-                        <div className="section-card p-5">
-                            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-3">
-                                ⚡ Quick Actions
-                            </p>
-                            <div className="space-y-2">
-                                {[
-                                    { label: 'Book Appointment', icon: '📅' },
-                                    { label: 'Upload Report', icon: '📤' },
-                                    { label: 'View Reminders', icon: '🔔' },
-                                ].map((a, i) => (
-                                    <button
-                                        key={i}
-                                        className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 hover:text-blue-700 text-slate-700 text-sm font-medium transition border border-transparent hover:border-blue-200"
+                            <SectionHeader
+                                title="My Appointments"
+                                action={
+                                    <Link
+                                        to="/book-appointment"
+                                        className="text-xs text-teal-600 font-semibold hover:underline"
                                     >
-                                        <span>{a.icon}</span>
-                                        {a.label}
-                                    </button>
-                                ))}
-                            </div>
+                                        Book New +
+                                    </Link>
+                                }
+                            />
+
                         </div>
+
+                        <div className="divide-y divide-slate-50">
+
+                            {appointments.length === 0 ? (
+
+                                <div className="px-5 py-10 text-center">
+
+                                    <p className="text-3xl mb-2">
+                                        📅
+                                    </p>
+
+                                    <p className="text-sm font-medium text-slate-500">
+                                        No appointments found
+                                    </p>
+
+                                </div>
+
+                            ) : (
+
+                                appointments.map((a) => (
+
+                                    <div
+                                        key={a.id}
+                                        className="px-5 py-3.5 flex items-center justify-between hover:bg-slate-50 transition flex-wrap gap-3"
+                                    >
+
+                                        <div className="flex items-center gap-3">
+
+                                            <div className="w-9 h-9 rounded-xl bg-blue-50 flex items-center justify-center text-lg">
+                                                🩺
+                                            </div>
+
+                                            <div>
+
+                                                <p className="text-sm font-semibold text-slate-800">
+                                                    Dr. {a.doctor_name}
+                                                </p>
+
+                                                <p className="text-xs text-slate-400">
+                                                    {a.specialization} · {formatDate(a.appointment_date)} · {formatTime(a.appointment_time)}
+                                                </p>
+
+                                            </div>
+
+                                        </div>
+
+                                        <StatusBadge
+                                            status={
+                                                a.status?.charAt(0).toUpperCase() +
+                                                a.status?.slice(1)
+                                            }
+                                        />
+
+                                    </div>
+
+                                ))
+
+                            )}
+
+                        </div>
+
                     </div>
+
+                    {/* REPORTS */}
+                    <div className="section-card">
+
+                        <div className="px-5 py-4 border-b border-slate-100">
+
+                            <SectionHeader
+                                title="Recent Reports"
+                                action={
+                                    <Link
+                                        to="/patient/upload"
+                                        className="text-xs text-teal-600 font-semibold hover:underline"
+                                    >
+                                        Upload +
+                                    </Link>
+                                }
+                            />
+
+                        </div>
+
+                        <div className="divide-y divide-slate-50">
+
+                            {reports.length === 0 ? (
+
+                                <div className="px-5 py-10 text-center">
+
+                                    <p className="text-3xl mb-2">
+                                        📄
+                                    </p>
+
+                                    <p className="text-sm font-medium text-slate-500">
+                                        No reports uploaded
+                                    </p>
+
+                                </div>
+
+                            ) : (
+
+                                reports.map((r) => (
+
+                                    <div
+                                        key={r.id}
+                                        className="px-5 py-3.5 flex items-center justify-between hover:bg-slate-50 transition"
+                                    >
+
+                                        <div className="flex items-center gap-3">
+
+                                            <div className="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-lg">
+                                                📄
+                                            </div>
+
+                                            <div>
+
+                                                <p className="text-sm font-semibold text-slate-800">
+                                                    {r.report_name}
+                                                </p>
+
+                                                <p className="text-xs text-slate-400">
+                                                    {new Date(r.created_at).toLocaleDateString()}
+                                                </p>
+
+                                            </div>
+
+                                        </div>
+
+                                        <StatusBadge status={r.status} />
+
+                                    </div>
+
+                                ))
+
+                            )}
+
+                        </div>
+
+                    </div>
+
                 </div>
-            )}
+
+                {/* RIGHT */}
+                <div className="space-y-5">
+
+                    {/* LAST AI TRIAGE */}
+                    <div className="section-card p-5">
+
+                        <p className="text-xs font-semibold text-slate-400 uppercase mb-3">
+                            🤖 AI Health Summary
+                        </p>
+
+                        <div className="bg-teal-50 border border-teal-100 rounded-xl p-4">
+
+                            <p className="text-sm font-semibold text-teal-800">
+                                MediBridge AI
+                            </p>
+
+                            <p className="text-lg font-bold text-teal-700 mt-1">
+                                Smart Health Tracking
+                            </p>
+
+                            <p className="text-xs text-teal-500 mt-2">
+                                AI-based appointment and report management
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    {/* QUICK ACTIONS */}
+                    <div className="section-card p-5">
+
+                        <p className="text-xs font-semibold text-slate-400 uppercase mb-3">
+                            ⚡ Quick Actions
+                        </p>
+
+                        <div className="space-y-2">
+
+                            {[
+                                {
+                                    label: 'Book Appointment',
+                                    icon: '📅',
+                                    to: '/book-appointment'
+                                },
+                                {
+                                    label: 'Upload Report',
+                                    icon: '📤',
+                                    to: '/patient/upload'
+                                },
+                                {
+                                    label: 'View History',
+                                    icon: '🗂️',
+                                    to: '/patient/history'
+                                },
+                            ].map((a, i) => (
+
+                                <Link
+                                    key={i}
+                                    to={a.to}
+                                    className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition bg-slate-50 hover:bg-teal-50"
+                                >
+
+                                    <span className="text-base">
+                                        {a.icon}
+                                    </span>
+
+                                    {a.label}
+
+                                </Link>
+
+                            ))}
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
         </DashboardLayout>
     )
 }

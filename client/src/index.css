@@ -6,6 +6,10 @@
   font-family: 'DM Sans', sans-serif;
 }
 
+.input {
+  @apply w-full border p-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500;
+}
+
 h1,
 h2,
 h3,

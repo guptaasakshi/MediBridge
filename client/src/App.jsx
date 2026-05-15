@@ -1,40 +1,114 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+// src/App.jsx
 
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+
+import LandingPage from './pages/LandingPage'
 import Login from './pages/Login'
 import Register from './pages/Register'
+
 import PatientProfile from './pages/PatientProfile'
 import DoctorProfile from './pages/DoctorProfile'
+
 import DoctorsList from './pages/DoctorsList'
 import BookAppointment from './pages/BookAppointment'
 import MyAppointments from './pages/MyAppointments'
+
 import DoctorDashboard from './pages/DoctorDashboard'
-import ProtectedRoute from './components/common/ProtectedRoute'
 import PatientDashboard from './pages/PatientDashboard'
 
-// // temporary pages
-// function PatientDashboard() {
-//   return <div className="p-6">Patient Dashboard</div>
-// }
+import UploadReport from './pages/UploadReport'
+import MedicalHistory from './pages/MedicalHistory'
+import AiAnalyzer from './pages/AiAnalyzer'
+import DoctorReports from './pages/DoctorReports'
+
+import ProtectedRoute from './components/common/ProtectedRoute'
+import DoctorProfileView from './pages/DoctorProfileView'
+import NotificationsPage from './pages/NotificationsPage'
+
+import Settings from './pages/Settings'
+import HelpSupport from './pages/HelpSupport'
+// =========================================================
+// ADMIN
+// =========================================================
 
 function AdminDashboard() {
-  return <div className="p-6">Admin Dashboard</div>
+
+  return (
+    <div className="p-6">
+      Admin Dashboard
+    </div>
+  )
 }
+
+// =========================================================
+// UNAUTHORIZED
+// =========================================================
 
 function Unauthorized() {
-  return <div className="p-6 text-red-600 font-semibold">Unauthorized Access</div>
+
+  return (
+    <div className="p-6 text-red-600 font-semibold">
+      Unauthorized Access
+    </div>
+  )
 }
 
-export default function App() {
-  return (
-    <BrowserRouter>
-      <Routes>
-        {/* Public Routes */}
-        <Route path="/" element={<Navigate to="/login" replace />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/unauthorized" element={<Unauthorized />} />
+// =========================================================
+// NOT FOUND
+// =========================================================
 
-        {/* Patient Routes */}
+function NotFound() {
+
+  return (
+    <div className="p-6">
+      404 - Page not found
+    </div>
+  )
+}
+
+// =========================================================
+// APP
+// =========================================================
+
+export default function App() {
+
+  return (
+
+    <BrowserRouter>
+
+      <Routes>
+
+        {/* ================================================= */}
+        {/* PUBLIC ROUTES */}
+        {/* ================================================= */}
+
+        <Route
+          path="/"
+          element={<LandingPage />}
+        />
+
+        <Route
+          path="/login"
+          element={<Login />}
+        />
+
+        <Route
+          path="/register"
+          element={<Register />}
+        />
+
+        <Route
+          path="/unauthorized"
+          element={<Unauthorized />}
+        />
+        <Route path="/doctor-profile/:id" element={<DoctorProfileView />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="/help" element={<HelpSupport />} />
+        {/* ================================================= */}
+        {/* PATIENT ROUTES */}
+        {/* ================================================= */}
+
         <Route
           path="/patient/dashboard"
           element={
@@ -43,6 +117,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/patient/profile"
           element={
@@ -51,6 +126,34 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
+        <Route
+          path="/patient/ai-analyzer"
+          element={
+            <ProtectedRoute allowedRole="patient">
+              <AiAnalyzer />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/patient/upload"
+          element={
+            <ProtectedRoute allowedRole="patient">
+              <UploadReport />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/patient/history"
+          element={
+            <ProtectedRoute allowedRole="patient">
+              <MedicalHistory />
+            </ProtectedRoute>
+          }
+        />
+
         <Route
           path="/doctors"
           element={
@@ -59,6 +162,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/book-appointment"
           element={
@@ -67,6 +171,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/my-appointments"
           element={
@@ -76,7 +181,10 @@ export default function App() {
           }
         />
 
-        {/* Doctor Routes */}
+        {/* ================================================= */}
+        {/* DOCTOR ROUTES */}
+        {/* ================================================= */}
+
         <Route
           path="/doctor/dashboard"
           element={
@@ -85,6 +193,7 @@ export default function App() {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/doctor/profile"
           element={
@@ -94,7 +203,19 @@ export default function App() {
           }
         />
 
-        {/* Admin Route */}
+        <Route
+          path="/doctor/reports"
+          element={
+            <ProtectedRoute allowedRole="doctor">
+              <DoctorReports />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* ================================================= */}
+        {/* ADMIN ROUTES */}
+        {/* ================================================= */}
+
         <Route
           path="/admin/dashboard"
           element={
@@ -104,9 +225,17 @@ export default function App() {
           }
         />
 
-        {/* Fallback */}
-        <Route path="*" element={<div className="p-6">404 - Page not found</div>} />
+        {/* ================================================= */}
+        {/* FALLBACK */}
+        {/* ================================================= */}
+
+        <Route
+          path="*"
+          element={<NotFound />}
+        />
+
       </Routes>
+
     </BrowserRouter>
   )
 }

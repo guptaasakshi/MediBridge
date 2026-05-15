@@ -1,14 +1,22 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
-import { useNavigate } from 'react-router-dom'
 
 const menus = {
     patient: [
         { label: 'Dashboard', icon: '🏠', to: '/patient/dashboard' },
-        { label: 'My Appointments', icon: '📅', to: '/patient/appointments' },
+
+        { label: 'AI Analyzer', icon: '🧠', to: '/patient/ai-analyzer' },
+
+        { label: 'My Appointments', icon: '📅', to: '/my-appointments' },
+
+        { label: 'Book Appointment', icon: '🩺', to: '/book-appointment' },
+
         { label: 'Upload Report', icon: '📤', to: '/patient/upload' },
+
         { label: 'Medical History', icon: '🗂️', to: '/patient/history' },
-        { label: 'Notifications', icon: '🔔', to: '/patient/notifications' },
+
+        { label: 'Notifications', icon: '🔔', to: '/notifications' },
+
         { label: 'Profile', icon: '👤', to: '/patient/profile' },
     ],
     doctor: [
@@ -30,64 +38,89 @@ const menus = {
     ],
 }
 
-export default function Sidebar({ open = true, onClose }) {
+const bottomLinks = {
+    patient: [
+        { label: 'Settings', icon: '⚙️', to: '/settings' },
+        { label: 'Help & Support', icon: '❓', to: '/help' },
+    ],
+    doctor: [
+        { label: 'Settings', icon: '⚙️', to: '/doctor/settings' },
+        { label: 'Help & Support', icon: '❓', to: '/doctor/help' },
+    ],
+    admin: [
+        { label: 'Settings', icon: '⚙️', to: '/admin/settings' },
+        { label: 'Help & Support', icon: '❓', to: '/admin/help' },
+    ],
+}
+
+const roleGradients = {
+    patient: 'from-teal-500 to-emerald-600',
+    doctor: 'from-blue-500 to-indigo-600',
+    admin: 'from-purple-500 to-violet-600',
+}
+
+const roleAccentBg = {
+    patient: 'bg-teal-500/10 text-teal-300 border-teal-500/20',
+    doctor: 'bg-blue-500/10 text-blue-300 border-blue-500/20',
+    admin: 'bg-purple-500/10 text-purple-300 border-purple-500/20',
+}
+
+const roleActiveBg = {
+    patient: 'bg-teal-500/15 text-teal-300',
+    doctor: 'bg-blue-500/15 text-blue-300',
+    admin: 'bg-purple-500/15 text-purple-300',
+}
+
+export default function Sidebar({ open, onClose }) {
     const { user, logout } = useAuth()
     const location = useLocation()
     const navigate = useNavigate()
 
-    const handleLogout = () => {
-        logout()
-        navigate('/')
-    }
-
     const items = menus[user?.role] || []
+    const bottomItems = bottomLinks[user?.role] || []
+    const gradient = roleGradients[user?.role] || roleGradients.patient
+    const accentBg = roleAccentBg[user?.role] || roleAccentBg.patient
+    const activeBg = roleActiveBg[user?.role] || roleActiveBg.patient
 
     const initials = user?.name
-        ? user.name.split(' ').map((n) => n[0]).join('').toUpperCase().slice(0, 2)
+        ? user.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
         : 'U'
+
+    const handleLogout = () => { logout(); navigate('/') }
 
     return (
         <>
-            {/* Overlay for mobile */}
+            {/* Mobile backdrop */}
             {open && (
                 <div
-                    className="fixed inset-0 bg-black/30 z-30 md:hidden"
+                    className="fixed inset-0 bg-black/40 backdrop-blur-sm z-30 md:hidden"
                     onClick={onClose}
                 />
             )}
 
+            {/* Sidebar */}
             <aside
-                className={`fixed top-0 left-0 h-full z-40 flex flex-col bg-slate-900 transition-transform duration-300
-          ${open ? 'translate-x-0' : '-translate-x-full'}
-          md:translate-x-0 md:static md:z-auto`}
-                style={{ width: '240px', minHeight: '100vh' }}
+                className={`
+          fixed top-14 left-0
+          h-[calc(100vh-56px)]
+          w-[240px]
+          z-40
+          flex flex-col
+          bg-slate-900/95 backdrop-blur-2xl
+          border-r border-white/5
+          transition-transform duration-300 ease-in-out
+          ${open ? 'translate-x-0 shadow-2xl shadow-black/30' : '-translate-x-full'}
+        `}
             >
-                {/* Top branding */}
-                <div className="flex items-center gap-2.5 px-5 h-14 border-b border-slate-700/60">
-                    <div className="w-7 h-7 bg-blue-500 rounded-lg flex items-center justify-center">
-                        <span className="text-white text-xs font-bold">M</span>
-                    </div>
-                    <span className="brand text-sm font-bold text-white">
-                        Medi<span className="text-blue-400">Bridge</span>
-                    </span>
-                </div>
+                {/* Top shimmer line */}
+                <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
 
-                {/* User mini profile */}
-                <div className="px-4 py-4 border-b border-slate-700/40">
-                    <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-blue-500 text-white text-sm font-bold flex items-center justify-center flex-shrink-0">
-                            {initials}
-                        </div>
-                        <div className="overflow-hidden">
-                            <p className="text-white text-sm font-medium truncate">{user?.name}</p>
-                            <p className="text-slate-400 text-xs capitalize">{user?.role}</p>
-                        </div>
-                    </div>
-                </div>
+                {/* ── User mini profile ── */}
+                {/*  */}
 
-                {/* Nav items */}
-                <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-                    <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider px-3 mb-2">
+                {/* ── Main nav ── */}
+                <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-0.5 scrollbar-thin scrollbar-thumb-slate-700">
+                    <p className="text-slate-600 text-[10px] font-bold uppercase tracking-widest px-3 mb-3">
                         Main Menu
                     </p>
                     {items.map((item) => {
@@ -97,25 +130,69 @@ export default function Sidebar({ open = true, onClose }) {
                                 key={item.to}
                                 to={item.to}
                                 onClick={onClose}
-                                className={`sidebar-link ${isActive ? 'active' : ''}`}
+                                className={`
+                  flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium
+                  transition-all duration-150 group relative overflow-hidden
+                  ${isActive
+                                        ? `bg-gradient-to-r ${gradient} text-white shadow-lg shadow-black/20`
+                                        : 'text-slate-400 hover:text-white hover:bg-white/6'}
+                `}
                             >
-                                <span>{item.icon}</span>
-                                <span>{item.label}</span>
+                                {/* Active left bar */}
+                                {isActive && (
+                                    <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-white/60 rounded-r-full" />
+                                )}
+                                <span className="text-base w-5 flex-shrink-0 text-center">{item.icon}</span>
+                                <span className="truncate">{item.label}</span>
+                                {isActive && (
+                                    <span className="ml-auto w-1.5 h-1.5 rounded-full bg-white/70 flex-shrink-0" />
+                                )}
                             </Link>
                         )
                     })}
                 </nav>
 
-                {/* Logout */}
-                <div className="px-3 py-4 border-t border-slate-700/40">
+                {/* ── Bottom links ── */}
+                <div className="px-3 pb-2 border-t border-white/6 pt-3 space-y-0.5 flex-shrink-0">
+                    <p className="text-slate-600 text-[10px] font-bold uppercase tracking-widest px-3 mb-2">
+                        Account
+                    </p>
+                    {bottomItems.map(item => {
+                        const isActive = location.pathname === item.to
+                        return (
+                            <Link
+                                key={item.to}
+                                to={item.to}
+                                onClick={onClose}
+                                className={`
+                  flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all
+                  ${isActive
+                                        ? `bg-gradient-to-r ${gradient} text-white`
+                                        : 'text-slate-400 hover:text-white hover:bg-white/6'}
+                `}
+                            >
+                                <span className="text-base w-5 flex-shrink-0 text-center">{item.icon}</span>
+                                <span>{item.label}</span>
+                            </Link>
+                        )
+                    })}
+
                     <button
                         onClick={handleLogout}
-                        className="sidebar-link w-full text-red-400 hover:bg-red-900/20 hover:text-red-300"
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-red-400 hover:text-red-300 hover:bg-red-900/20 transition-all w-full mt-1"
                     >
-                        <span>🚪</span>
+                        <span className="text-base w-5 flex-shrink-0 text-center">🚪</span>
                         <span>Logout</span>
                     </button>
                 </div>
+
+                {/* ── Watermark ── */}
+                <div className="px-4 py-2.5 flex-shrink-0">
+                    <p className="text-slate-700 text-[10px] text-center">MediBridge AI v2.0 · Made in 🇮🇳</p>
+                </div>
+
+                {/* Bottom shimmer */}
+                <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-white/8 to-transparent" />
             </aside>
         </>
     )

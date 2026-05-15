@@ -4,18 +4,21 @@ const router = express.Router();
 const {
     createOrUpdatePatientProfile,
     getPatientProfile,
-} = require('../controllers/patientController');
+    getMyAppointments,
+    getMyReports,
+    getMyPrescriptions
+} = require('../controllers/patientControllerNew');
 
 const { protect, authorizeRoles } = require('../middleware/authMiddleware');
 
-console.log('createOrUpdatePatientProfile:', createOrUpdatePatientProfile);
-console.log('getPatientProfile:', getPatientProfile);
-console.log('protect:', protect);
-console.log('authorizeRoles:', authorizeRoles);
-console.log('authorizeRoles(patient):', typeof authorizeRoles === 'function' ? authorizeRoles('patient') : 'authorizeRoles not a function');
-
+// PROFILE
 router.get('/profile', protect, authorizeRoles('patient'), getPatientProfile);
 router.post('/profile', protect, authorizeRoles('patient'), createOrUpdatePatientProfile);
 router.put('/profile', protect, authorizeRoles('patient'), createOrUpdatePatientProfile);
+
+// DASHBOARD
+router.get('/appointments/my', protect, authorizeRoles('patient'), getMyAppointments);
+router.get('/reports/my', protect, authorizeRoles('patient'), getMyReports);
+router.get('/prescriptions/my', protect, authorizeRoles('patient'), getMyPrescriptions);
 
 module.exports = router;
